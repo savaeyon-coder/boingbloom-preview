@@ -15,7 +15,8 @@ canvas.aiming { cursor: grabbing; }
 .pill b { font-size: 20px; color: #4a2d5c; }
 .pill.combo { transition: transform .12s; }
 .pill.combo.on { background: #fff3b0; }
-.pill.combo.pop { transform: scale(1.18); }
+.pill.combo.pop, .pill.pop { transform: scale(1.22); }
+.pill { transition: transform .12s, background .2s; }
 .icon-btn { pointer-events: auto; width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(255,255,255,0.78);
   font-size: 18px; color: #4a2d5c; box-shadow: 0 2px 0 rgba(80,40,90,0.2); cursor: pointer; }
 .icon-btn.off { opacity: .55; text-decoration: line-through; }
@@ -28,7 +29,7 @@ canvas.aiming { cursor: grabbing; }
   background: rgba(50, 30, 70, 0.28); }
 .card { background: rgba(255, 250, 244, 0.95); border-radius: 26px; padding: 22px 24px; width: min(440px, 94vw); max-height: 96vh; overflow: auto;
   text-align: center; box-shadow: 0 10px 0 rgba(90, 50, 100, 0.25), 0 18px 40px rgba(40,20,60,0.3); border: 3px solid #fff; }
-h1 { margin: 4px 0 6px; font-size: clamp(38px, 9vw, 58px); letter-spacing: 2px; line-height: 1; }
+h1 { margin: 4px 0 6px; font-size: clamp(34px, min(10vw, 7.5vh), 54px); letter-spacing: 1px; line-height: 1; white-space: nowrap; }
 h1 .t1 { color: #ff7a59; text-shadow: 0 3px 0 #c94d31; }
 h1 .t2 { color: #5fbf4a; text-shadow: 0 3px 0 #3b8a2e; }
 h2 { margin: 0 0 12px; font-size: 32px; color: #5a3568; letter-spacing: 1px; }
@@ -69,4 +70,45 @@ h2 { margin: 0 0 12px; font-size: 32px; color: #5a3568; letter-spacing: 1px; }
   h1 { font-size: 36px; } .logo-creature { display: none; }
   .controls { margin-top: 8px; gap: 4px; } .ctl { padding: 4px 8px; }
   .btn { padding: 9px 12px; }
+}
+
+/* ---- Day 3: menu layout, settings, transitions, result stars ---- */
+.btn-row { display: flex; gap: 8px; }
+.btn-row .btn { flex: 1; font-size: 17px; }
+.setting { display: block; background: #fff; border-radius: 16px; padding: 10px 14px; margin: 8px 0; text-align: left; box-shadow: 0 2px 0 rgba(90,50,100,0.12); }
+.setting label, .setting > span { display: flex; justify-content: space-between; font-weight: bold; color: #5a3568; font-size: 16px; }
+.setting input[type=range] { width: 100%; height: 30px; margin: 4px 0 0; accent-color: #ff9f1c; cursor: pointer; }
+.toggle-row { display: flex !important; align-items: center; justify-content: space-between; font-weight: bold; color: #5a3568; font-size: 16px; cursor: pointer; }
+.toggle-row input { width: 26px; height: 26px; accent-color: #5fbf4a; cursor: pointer; }
+@keyframes cardIn { from { transform: translateY(22px) scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+.screen:not(.hidden) .card { animation: cardIn .3s cubic-bezier(.2,1.5,.45,1) both; }
+@keyframes starPop { 0% { transform: scale(0) rotate(-50deg); opacity: 0; } 65% { transform: scale(1.4) rotate(8deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.stars .star { display: inline-block; animation: starPop .5s cubic-bezier(.2,1.6,.4,1) both; }
+.stars .star.empty { color: #eadcf0; text-shadow: 0 2px 0 #cdb9d8; }
+#result.win h2 { color: #e0608e; }
+#result.fail h2 { color: #7a5a86; }
+@keyframes bob { 0%,100% { transform: translateY(0) scale(1,1); } 45% { transform: translateY(-8px) scale(.96,1.05); } 55% { transform: translateY(-8px) scale(.96,1.05); } 90% { transform: translateY(0) scale(1.08,.92); } }
+.logo-creature { animation: bob 1.1s ease-in-out infinite; }
+.lvl.ringlvl { background: #fff1c9; box-shadow: 0 4px 0 #e8c36a; }
+#hint { transition: opacity .2s; }
+@media (prefers-reduced-motion: reduce) { .logo-creature { animation: none; } }
+@media (orientation: landscape) and (min-width: 700px) {
+  .menu-card { width: min(800px, 94vw); display: grid; grid-template-columns: 1fr 1.1fr; gap: 0 20px; align-items: center; }
+  .menu-card .controls { margin-top: 0; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .menu-card { width: min(780px, 96vw); display: grid; grid-template-columns: 1fr 1.1fr; gap: 0 18px; align-items: center; }
+  .menu-card .controls { margin-top: 0; }
+  .menu-card .ctl { font-size: 12.5px; }
+  .setting { padding: 6px 12px; margin: 5px 0; }
+  .setting input[type=range] { height: 24px; }
+}
+
+@media (max-width: 480px) {
+  #hud { left: 6px; right: 6px; gap: 4px; }
+  .hud-left, .hud-right { gap: 4px; }
+  .pill { min-width: 0; padding: 3px 7px 4px; border-radius: 12px; }
+  .pill .lbl { font-size: 8.5px; letter-spacing: .5px; }
+  .pill b { font-size: 17px; }
+  .icon-btn { width: 38px; height: 38px; font-size: 15px; }
 }

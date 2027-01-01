@@ -30,17 +30,42 @@
 
   <div id="menu" class="screen">
     <div class="card menu-card">
-      <div class="logo-creature" aria-hidden="true"></div>
-      <h1><span class="t1">BOING</span><span class="t2">BLOOM</span></h1>
-      <p class="tag">Launch the little spring creature, bounce from flower to flower and make the garden bloom!</p>
-      <button class="btn primary" id="btnPlay">PLAY</button>
-      <button class="btn" id="btnLevels">LEVELS</button>
-      <div class="controls">
-        <div class="ctl"><span class="ico">&#128433;</span><div><b>Drag back &amp; release</b><br>Pull away from where you want to go, like a slingshot. The dots show the path.</div></div>
-        <div class="ctl"><span class="ico">&#9000;</span><div><b>Keyboard</b><br>&larr; &rarr; aim &middot; &uarr; &darr; power &middot; Space launch &middot; P pause</div></div>
-        <div class="ctl"><span class="ico">&#127800;</span><div><b>Perfect Bloom</b><br>Land in the glowing center for a big happy hop and grow your combo.</div></div>
+      <div class="menu-main">
+        <div class="logo-creature" aria-hidden="true"></div>
+        <h1><span class="t1">BOING</span><span class="t2">BLOOM</span></h1>
+        <p class="tag">Launch the little spring creature, bounce from flower to flower and make the garden bloom!</p>
+        <button class="btn primary" id="btnPlay">PLAY</button>
+        <div class="btn-row">
+          <button class="btn" id="btnLevels">LEVELS</button>
+          <button class="btn" id="btnSettings">SETTINGS</button>
+        </div>
       </div>
-      <p class="preview-note">Preview build for testing &middot; SAVAELYON</p>
+      <div class="menu-side">
+        <div class="controls">
+          <div class="ctl"><span class="ico">&#128433;</span><div><b>Drag back &amp; release</b><br>Pull away from where you want to go, like a slingshot. The dots show the path.</div></div>
+          <div class="ctl"><span class="ico">&#9000;</span><div><b>Keyboard</b><br>&larr; &rarr; aim &middot; &uarr; &darr; power &middot; Space launch &middot; P pause</div></div>
+          <div class="ctl"><span class="ico">&#127800;</span><div><b>Perfect Bloom</b><br>Land in the glowing center for a big happy hop and grow your combo.</div></div>
+          <div class="ctl"><span class="ico">&#10024;</span><div><b>Ring Bloom</b><br>Loop your glowing trail around floating buds to make them all bloom.</div></div>
+        </div>
+        <p class="preview-note">Preview build for testing &middot; SAVAELYON</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings" class="screen hidden">
+    <div class="card">
+      <h2>SETTINGS</h2>
+      <div class="setting">
+        <label for="volMusic"><span>&#127925; Music</span><span id="volMusicVal">70%</span></label>
+        <input type="range" id="volMusic" min="0" max="100" step="5" value="70" aria-label="Music volume">
+      </div>
+      <div class="setting">
+        <label for="volSfx"><span>&#128266; Effects</span><span id="volSfxVal">90%</span></label>
+        <input type="range" id="volSfx" min="0" max="100" step="5" value="90" aria-label="Effects volume">
+      </div>
+      <label class="setting toggle-row" for="optSound"><span>Sound on</span><input type="checkbox" id="optSound" checked></label>
+      <label class="setting toggle-row" for="optReduce"><span>Reduce shake &amp; flashes</span><input type="checkbox" id="optReduce"></label>
+      <button class="btn primary" id="btnSettingsBack">DONE</button>
     </div>
   </div>
 
@@ -57,6 +82,7 @@
       <h2>PAUSED</h2>
       <button class="btn primary" id="btnResume">RESUME</button>
       <button class="btn" id="btnPauseRetry">RETRY LEVEL</button>
+      <button class="btn" id="btnPauseSettings">SETTINGS</button>
       <button class="btn" id="btnPauseMenu">MENU</button>
     </div>
   </div>
