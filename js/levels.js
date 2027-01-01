@@ -1,0 +1,125 @@
+/* Boingbloom – level data (30 levels, 3 worlds). Original design by SAVAELYON.
+   Coordinates: x 0..720, y grows downward. flowers[0] is the start flower.
+   move: {ax, ay, sp, ph} sinusoidal motion. wilt: seconds before an unbloomed flower wilts (refreshed when landed on).
+   buds: floating buds that bloom only with a Ring Bloom. spikes: {x, y, w, h} (x = left, y = top).
+   maws: {x, y, w, h, move} moving bramble walls. wind: {x, y, w, h, fx, fy} constant force zones.
+   portals: [{x, y, pair}] paired teleporters. ring: [flowerIndexA, flowerIndexB] loop pair (used by hints/tests). */
+(function () {
+  "use strict";
+  var F = function (x, y, w, extra) { var o = { x: x, y: y, w: w }; if (extra) for (var k in extra) o[k] = extra[k]; return o; };
+  var M = function (ax, ay, sp, ph) { return { ax: ax, ay: ay, sp: sp, ph: ph || 0 }; };
+
+  window.BB_WORLDS = [
+    { name: "Dawn Meadow", sub: "Learn to launch, bloom and loop" },
+    { name: "Crystal Greenhouse", sub: "Spikes, brambles, wind and portals" },
+    { name: "Night Garden", sub: "Everything blooms in the dark" }
+  ];
+
+  window.BB_LEVELS = [
+    // ---------------- WORLD 1: DAWN MEADOW ----------------
+    { name: "First Hop", world: 0, throws: 6, par: 3, hint: "Drag back and release to launch!",
+      flowers: [F(360, 1180, 150), F(215, 990, 140), F(505, 800, 140), F(360, 590, 140)] },
+    { name: "Zigzag Garden", world: 0, throws: 8, par: 4,
+      flowers: [F(150, 1240, 140), F(520, 1060, 130), F(190, 870, 130), F(540, 680, 130), F(330, 470, 130)] },
+    { name: "Long Leaps", world: 0, throws: 8, par: 4,
+      flowers: [F(360, 1260, 140), F(130, 1040, 120), F(590, 900, 120), F(150, 700, 120), F(560, 520, 120), F(360, 330, 130)] },
+    { name: "Stepping Blooms", world: 0, throws: 9, par: 5,
+      flowers: [F(120, 1300, 130), F(330, 1150, 120), F(560, 1010, 120), F(380, 830, 110), F(150, 690, 110), F(360, 520, 110), F(590, 380, 120)] },
+    { name: "Moving Petals", world: 0, throws: 10, par: 5, hint: "Some flowers move. Time your landing!",
+      flowers: [F(360, 1300, 140), F(200, 1100, 120, { move: M(90, 0, 1.1) }), F(520, 900, 120, { move: M(0, 60, 1.4, 1) }), F(230, 700, 120, { move: M(100, 0, 1.3, 2) }), F(500, 500, 120), F(340, 300, 130)] },
+    { name: "Ring Bloom", world: 0, throws: 6, par: 2, ring: [0, 1],
+      hint: "Ring Bloom: fly OVER the buds to the other flower, then come back UNDER them.",
+      flowers: [F(180, 1150, 150), F(540, 1150, 150)],
+      buds: [{ x: 360, y: 985 }, { x: 315, y: 925 }, { x: 405, y: 925 }] },
+    { name: "Loop the Loop", world: 0, throws: 8, par: 4, ring: [1, 2],
+      hint: "Make a loop around the buds: high arc one way, low arc back.",
+      flowers: [F(360, 1320, 140), F(140, 1110, 130), F(580, 1110, 130), F(360, 690, 130)],
+      buds: [{ x: 360, y: 930 }, { x: 318, y: 880 }, { x: 402, y: 880 }] },
+    { name: "Sky Greenhouse", world: 0, throws: 11, par: 6,
+      flowers: [F(360, 1360, 140), F(140, 1160, 110), F(420, 1010, 110, { move: M(80, 0, 1.2, 0.5) }), F(600, 800, 110), F(330, 640, 100, { move: M(0, 50, 1.6) }), F(120, 470, 110), F(380, 290, 110, { move: M(70, 0, 1.0, 1.5) }), F(600, 130, 120)] },
+    { name: "Twin Rings", world: 0, throws: 9, par: 5, ring: [1, 2],
+      flowers: [F(360, 1500, 140), F(140, 1300, 130), F(580, 1300, 130), F(360, 1060, 120), F(150, 860, 120), F(570, 860, 120), F(360, 620, 130)],
+      buds: [{ x: 360, y: 1150 }, { x: 360, y: 720 }, { x: 320, y: 670 }, { x: 400, y: 670 }] },
+    { name: "Meadow Finale", world: 0, throws: 12, par: 7, ring: [2, 3],
+      flowers: [F(140, 1560, 130), F(420, 1400, 120, { move: M(70, 0, 1.1) }), F(600, 1200, 120), F(140, 1200, 120), F(370, 960, 110), F(580, 760, 110, { move: M(0, 50, 1.4) }), F(200, 600, 110), F(380, 380, 120)],
+      buds: [{ x: 370, y: 1080 }, { x: 330, y: 1030 }, { x: 410, y: 1030 }] },
+
+    // ---------------- WORLD 2: CRYSTAL GREENHOUSE ----------------
+    { name: "Thorny Welcome", world: 1, throws: 9, par: 5, hint: "Spikes! Don't touch the thorns. Arc over them.",
+      flowers: [F(140, 1240, 140), F(580, 1060, 130), F(140, 880, 130), F(580, 700, 130), F(360, 500, 130)],
+      spikes: [{ x: 300, y: 1210, w: 120, h: 30 }, { x: 300, y: 850, w: 120, h: 30 }] },
+    { name: "Spike Alley", world: 1, throws: 10, par: 5,
+      flowers: [F(360, 1300, 140), F(130, 1100, 120), F(590, 960, 120), F(130, 780, 120), F(590, 600, 120), F(360, 400, 130)],
+      spikes: [{ x: 330, y: 1010, w: 110, h: 28 }, { x: 300, y: 680, w: 120, h: 28 }, { x: 300, y: 860, w: 90, h: 28 }] },
+    { name: "Bramble Walls", world: 1, throws: 10, par: 5, hint: "Bramble walls move. Wait for the gap, then launch.",
+      flowers: [F(140, 1260, 140), F(580, 1080, 130), F(140, 880, 130), F(580, 680, 130), F(360, 470, 130)],
+      maws: [{ x: 330, y: 1000, w: 60, h: 120, move: M(0, 90, 1.2) }] },
+    { name: "Sliding Brambles", world: 1, throws: 11, par: 6,
+      flowers: [F(360, 1360, 140), F(130, 1160, 120), F(590, 980, 120), F(130, 780, 120), F(590, 580, 120), F(360, 380, 130)],
+      maws: [{ x: 330, y: 1080, w: 60, h: 110, move: M(0, 80, 1.3, 1) }, { x: 300, y: 700, w: 120, h: 40, move: M(110, 0, 1.0) }],
+      spikes: [{ x: 470, y: 1250, w: 110, h: 28 }] },
+    { name: "Windy Path", world: 1, throws: 10, par: 5, hint: "Wind! The streaks show which way it blows. Aim against it.",
+      flowers: [F(360, 1300, 140), F(160, 1100, 130), F(540, 900, 130), F(180, 700, 130), F(380, 490, 130)],
+      wind: [{ x: 60, y: 760, w: 600, h: 260, fx: 520, fy: 0 }] },
+    { name: "Crosswind", world: 1, throws: 11, par: 6,
+      flowers: [F(140, 1420, 130), F(560, 1240, 120), F(160, 1040, 120), F(560, 840, 120), F(180, 640, 120), F(400, 440, 130)],
+      wind: [{ x: 40, y: 1100, w: 640, h: 200, fx: -560, fy: 0 }, { x: 40, y: 700, w: 640, h: 200, fx: 600, fy: 0 }] },
+    { name: "Wilting Flowers", world: 1, throws: 10, par: 5, hint: "Wilting flowers close soon! Land on them before the timer runs out.",
+      flowers: [F(360, 1300, 140), F(150, 1110, 130), F(560, 930, 120, { wilt: 16 }), F(170, 740, 120, { wilt: 16 }), F(540, 550, 120), F(360, 360, 130)] },
+    { name: "Race the Wilt", world: 1, throws: 11, par: 6,
+      flowers: [F(120, 1420, 130), F(380, 1260, 120, { wilt: 18 }), F(600, 1080, 120), F(330, 900, 110, { wilt: 28 }), F(120, 720, 120), F(400, 540, 110, { wilt: 36 }), F(600, 360, 120)],
+      spikes: [{ x: 470, y: 1180, w: 80, h: 26 }] },
+    { name: "Portal Pairs", world: 1, throws: 10, par: 5, hint: "Portals come in pairs of the same color. Fly in one, out the other!",
+      flowers: [F(360, 1320, 140), F(140, 1120, 130), F(560, 760, 130), F(200, 560, 130), F(400, 360, 130)],
+      portals: [{ x: 560, y: 1040, pair: 1 }, { x: 560, y: 940, pair: 0 }],
+      spikes: [{ x: 300, y: 900, w: 140, h: 28 }] },
+    { name: "Greenhouse Finale", world: 1, throws: 13, par: 8, ring: [3, 4],
+      flowers: [F(140, 1600, 130), F(420, 1440, 120), F(600, 1240, 120, { move: M(0, 40, 1.3) }), F(150, 1080, 120), F(570, 1080, 120), F(360, 820, 110), F(150, 640, 110, { wilt: 40 }), F(560, 460, 120)],
+      buds: [{ x: 360, y: 960 }, { x: 320, y: 910 }, { x: 400, y: 910 }],
+      spikes: [{ x: 280, y: 1360, w: 110, h: 28 }],
+      wind: [{ x: 40, y: 520, w: 640, h: 180, fx: -420, fy: 0 }] },
+
+    // ---------------- WORLD 3: NIGHT GARDEN ----------------
+    { name: "Moonlit Hops", world: 2, throws: 11, par: 6,
+      flowers: [F(360, 1400, 130), F(140, 1210, 110), F(580, 1040, 110, { move: M(60, 0, 1.3) }), F(200, 860, 110), F(560, 680, 110, { move: M(0, 45, 1.5) }), F(300, 490, 110), F(560, 310, 120)],
+      spikes: [{ x: 330, y: 1130, w: 100, h: 26 }] },
+    { name: "Bramble & Thorns", world: 2, throws: 12, par: 7,
+      flowers: [F(120, 1480, 130), F(560, 1300, 120), F(140, 1100, 120), F(580, 900, 120), F(160, 700, 120), F(560, 500, 120), F(360, 300, 120)],
+      maws: [{ x: 330, y: 1210, w: 60, h: 110, move: M(0, 50, 0.9) }, { x: 330, y: 810, w: 60, h: 110, move: M(0, 50, 0.8, 2) }],
+      spikes: [{ x: 300, y: 610, w: 120, h: 26 }] },
+    { name: "Night Ring", world: 2, throws: 11, par: 6, ring: [1, 2],
+      flowers: [F(360, 1460, 130), F(140, 1260, 120), F(580, 1260, 120), F(360, 1000, 110), F(150, 800, 110), F(570, 600, 120)],
+      buds: [{ x: 360, y: 1130 }, { x: 318, y: 1080 }, { x: 402, y: 1080 }],
+      spikes: [{ x: 470, y: 1350, w: 110, h: 26 }] },
+    { name: "Gusty Night", world: 2, throws: 12, par: 7,
+      flowers: [F(360, 1500, 130), F(150, 1310, 110), F(570, 1130, 110), F(150, 940, 110, { move: M(50, 0, 1.2) }), F(570, 750, 110), F(180, 560, 110), F(420, 370, 120)],
+      wind: [{ x: 40, y: 1180, w: 640, h: 200, fx: 520, fy: 0 }, { x: 40, y: 620, w: 640, h: 200, fx: -560, fy: 0 }],
+      spikes: [{ x: 320, y: 1040, w: 100, h: 26 }] },
+    { name: "Fading Blooms", world: 2, throws: 12, par: 7,
+      flowers: [F(140, 1520, 130), F(400, 1360, 110, { wilt: 18 }), F(600, 1180, 110), F(330, 1000, 110, { wilt: 24 }), F(120, 820, 110), F(380, 640, 110, { wilt: 34 }), F(600, 460, 110), F(360, 280, 120)],
+      maws: [{ x: 470, y: 1100, w: 50, h: 100, move: M(0, 60, 1.2) }] },
+    { name: "Portal Maze", world: 2, throws: 12, par: 6,
+      flowers: [F(360, 1500, 130), F(140, 1300, 120), F(580, 1000, 120), F(150, 760, 120), F(560, 520, 120), F(360, 320, 120)],
+      portals: [{ x: 580, y: 1220, pair: 1 }, { x: 580, y: 1120, pair: 0 }, { x: 150, y: 920, pair: 3 }, { x: 150, y: 860, pair: 2 }],
+      spikes: [{ x: 300, y: 1140, w: 140, h: 26 }, { x: 300, y: 680, w: 140, h: 26 }] },
+    { name: "Wilt & Wind", world: 2, throws: 12, par: 7, ring: [2, 4],
+      flowers: [F(360, 1540, 130), F(150, 1360, 110), F(560, 1180, 110), F(150, 1180, 110), F(360, 940, 110, { wilt: 36 }), F(580, 740, 110), F(200, 560, 110), F(400, 360, 120)],
+      buds: [{ x: 360, y: 1060 }, { x: 330, y: 1010 }],
+      wind: [{ x: 40, y: 620, w: 640, h: 200, fx: 480, fy: 0 }] },
+    { name: "Bramble Garden", world: 2, throws: 13, par: 8,
+      flowers: [F(120, 1600, 140), F(380, 1440, 130, { move: M(40, 0, 1.0) }), F(600, 1260, 130), F(340, 1080, 130), F(120, 900, 130, { wilt: 40 }), F(360, 720, 130, { move: M(0, 30, 1.2) }), F(600, 540, 130), F(340, 340, 140)],
+      maws: [{ x: 500, y: 1360, w: 50, h: 100, move: M(0, 50, 1.3) }, { x: 560, y: 800, w: 44, h: 100, move: M(0, 60, 1.1, 1) }],
+      spikes: [{ x: 150, y: 1180, w: 90, h: 26 }] },
+    { name: "Starlit Loop", world: 2, throws: 13, par: 8, ring: [1, 3],
+      flowers: [F(360, 1640, 130), F(140, 1440, 120), F(360, 1280, 100), F(580, 1440, 120), F(360, 1040, 110), F(140, 840, 110, { move: M(40, 0, 1.2) }), F(580, 660, 110), F(360, 460, 120)],
+      buds: [{ x: 360, y: 1160 }, { x: 320, y: 1110 }, { x: 400, y: 1110 }],
+      portals: [{ x: 600, y: 960, pair: 1 }, { x: 600, y: 560, pair: 0 }],
+      spikes: [{ x: 470, y: 1545, w: 110, h: 26 }] },
+    { name: "Night Garden Finale", world: 2, throws: 15, par: 9, ring: [3, 4],
+      flowers: [F(140, 1760, 130), F(420, 1600, 120, { move: M(50, 0, 1.0) }), F(600, 1420, 120), F(150, 1240, 120), F(570, 1240, 120), F(360, 1000, 120, { wilt: 50 }), F(140, 820, 120), F(580, 640, 140, { move: M(0, 25, 1.0) }), F(360, 440, 130)],
+      buds: [{ x: 360, y: 1120 }, { x: 320, y: 1070 }, { x: 400, y: 1070 }],
+      spikes: [{ x: 280, y: 1520, w: 110, h: 26 }],
+      maws: [{ x: 330, y: 740, w: 60, h: 100, move: M(0, 60, 1.2) }],
+      wind: [{ x: 40, y: 500, w: 640, h: 160, fx: -300, fy: 0 }] }
+  ];
+})();

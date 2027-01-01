@@ -112,3 +112,46 @@ h2 { margin: 0 0 12px; font-size: 32px; color: #5a3568; letter-spacing: 1px; }
   .pill b { font-size: 17px; }
   .icon-btn { width: 38px; height: 38px; font-size: 15px; }
 }
+
+/* ---- release: worlds, support panel, landscape fit ---- */
+.level-list { text-align: left; margin-bottom: 6px; }
+.levels-total { margin: -6px 0 8px; font-weight: bold; color: #f0a000; font-size: 16px; }
+.world-sec { margin: 0 0 12px; padding: 10px; border-radius: 18px; background: #fff4e6; }
+.world-sec.w1 { background: #e3f8f6; }
+.world-sec.w2 { background: #e6e4f7; }
+.world-head { display: flex; flex-direction: column; margin: 0 2px 8px; }
+.world-head b { color: #5a3568; font-size: 16px; }
+.world-head small { color: #7a5a86; font-size: 12px; }
+#levels .card { width: min(520px, 94vw); }
+.menu-links { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+.link-btn { background: none; border: none; padding: 4px 2px; font: inherit; font-size: 13px; color: #7a5a86; text-decoration: underline; cursor: pointer; }
+.link-btn:hover { color: #5a3568; }
+.addr { text-align: left; background: #fff; border-radius: 14px; padding: 8px 10px; margin: 8px 0; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.addr-lbl { grid-column: 1 / -1; font-size: 12px; font-weight: bold; color: #7a5a86; }
+.addr code { font-size: 12.5px; word-break: break-all; color: #3b2a4a; user-select: text; -webkit-user-select: text; }
+.copy-btn { border: none; border-radius: 10px; padding: 6px 10px; font: inherit; font-size: 12px; font-weight: bold; background: #e6f7dc; color: #3d5c30; cursor: pointer; box-shadow: 0 2px 0 #a9d494; }
+#support .card { width: min(480px, 94vw); }
+
+/* landscape phones: keep every menu item visible */
+@media (max-height: 480px) and (orientation: landscape) {
+  .screen { padding: 6px; align-items: center; }
+  .card { max-height: calc(100vh - 12px); padding: 8px 16px; border-radius: 18px; }
+  .menu-card { align-items: start; }
+  .menu-card .logo-creature { width: 44px; height: 40px; }
+  .menu-card .logo-creature::before, .menu-card .logo-creature::after { top: 14px; }
+  .menu-card h1 { font-size: 30px; margin: 2px 0; }
+  .menu-card .tag { font-size: 13px; margin-bottom: 6px; }
+  .menu-card .btn { padding: 8px 12px; margin-top: 6px; font-size: 16px; }
+  .menu-card .btn.primary { font-size: 19px; }
+  .menu-card .controls { gap: 5px; }
+  .menu-card .ctl { padding: 4px 8px; font-size: 12px; }
+  .menu-card .menu-links { margin-top: 6px; }
+  .menu-card .preview-note { margin-top: 4px; }
+  h2 { font-size: 24px; margin-bottom: 6px; }
+  #levels .lvl { padding: 5px 2px; }
+  #levels .lvl b { font-size: 19px; }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  .menu-card .logo-creature { display: none; }
+  .menu-card .ctl br { display: none; }
+}

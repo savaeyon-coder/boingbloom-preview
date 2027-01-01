@@ -1,4 +1,4 @@
-/* Boingbloom – Day 3 build: game feel (juice), ring bloom, settings. Vanilla Canvas 2D, no dependencies.
+/* Boingbloom – release build: 30 levels, 3 worlds, ring bloom, obstacles. Vanilla Canvas 2D, no dependencies.
    All art is original and drawn in code. */
 (function () {
   "use strict";
@@ -13,10 +13,13 @@
   var R = 27;                  // creature radius
   var STEP = 1 / 120;
   var PERFECT_HALF = 23;       // half width of perfect zone
-  var SAVE_KEY = "boingbloom_preview_v1";
-  var RING_CLOSE_DIST = 48;    // landing this close to an earlier point of the glowing trail closes a ring
+  var SAVE_KEY = "boingbloom_v1";
+  var OLD_SAVE_KEY = "boingbloom_preview_v1";
+  var RING_CLOSE_DIST = 120;   // landing this close to an earlier point of the glowing trail closes a ring
+  var RING_FLY_DIST = 64;      // flying this close to an earlier trail point closes a ring
+  var RING_READY_DIST = 190;   // feedback: trail points this close to the creature are "ready to close"
   var RING_MIN_AREA = 3000;    // world px^2
-  var PATH_LIFE = 12;          // seconds a trail point stays usable for a ring
+  var PATH_LIFE = 20;          // seconds a trail point stays usable for a ring
   var MAX_PARTICLES = 420;
 
   var canvas = document.getElementById("game");
@@ -34,36 +37,8 @@
   // ---------------------------------------------------------------- levels
   // Flowers: x, y (top of petals), w, optional move {ax, ay, sp, ph}. y grows downward. Start flower is flowers[0].
   // Buds: floating buds that only bloom when the glowing trail closes a ring around them.
-  var LEVELS = [
-    { name: "First Hop", throws: 6, par: 3, flowers: [
-      { x: 360, y: 1180, w: 150 }, { x: 215, y: 990, w: 140 }, { x: 505, y: 800, w: 140 }, { x: 360, y: 590, w: 140 } ] },
-    { name: "Zigzag Garden", throws: 8, par: 4, flowers: [
-      { x: 150, y: 1240, w: 140 }, { x: 520, y: 1060, w: 130 }, { x: 190, y: 870, w: 130 }, { x: 540, y: 680, w: 130 }, { x: 330, y: 470, w: 130 } ] },
-    { name: "Long Leaps", throws: 8, par: 4, flowers: [
-      { x: 360, y: 1260, w: 140 }, { x: 130, y: 1040, w: 120 }, { x: 590, y: 900, w: 120 }, { x: 150, y: 700, w: 120 }, { x: 560, y: 520, w: 120 }, { x: 360, y: 330, w: 130 } ] },
-    { name: "Stepping Blooms", throws: 9, par: 5, flowers: [
-      { x: 120, y: 1300, w: 130 }, { x: 330, y: 1150, w: 120 }, { x: 560, y: 1010, w: 120 }, { x: 380, y: 830, w: 110 }, { x: 150, y: 690, w: 110 }, { x: 360, y: 520, w: 110 }, { x: 590, y: 380, w: 120 } ] },
-    { name: "Moving Petals", throws: 10, par: 5, flowers: [
-      { x: 360, y: 1300, w: 140 },
-      { x: 200, y: 1100, w: 120, move: { ax: 90, ay: 0, sp: 1.1, ph: 0 } },
-      { x: 520, y: 900, w: 120, move: { ax: 0, ay: 60, sp: 1.4, ph: 1 } },
-      { x: 230, y: 700, w: 120, move: { ax: 100, ay: 0, sp: 1.3, ph: 2 } },
-      { x: 500, y: 500, w: 120 }, { x: 340, y: 300, w: 130 } ] },
-    { name: "Sky Greenhouse", throws: 11, par: 6, flowers: [
-      { x: 360, y: 1360, w: 140 }, { x: 140, y: 1160, w: 110 },
-      { x: 420, y: 1010, w: 110, move: { ax: 80, ay: 0, sp: 1.2, ph: 0.5 } },
-      { x: 600, y: 800, w: 110 },
-      { x: 330, y: 640, w: 100, move: { ax: 0, ay: 50, sp: 1.6, ph: 0 } },
-      { x: 120, y: 470, w: 110 },
-      { x: 380, y: 290, w: 110, move: { ax: 70, ay: 0, sp: 1.0, ph: 1.5 } },
-      { x: 600, y: 130, w: 120 } ] },
-    { name: "Ring Bloom", throws: 5, par: 2, flowers: [
-      { x: 190, y: 1150, w: 140 }, { x: 530, y: 1150, w: 140 } ],
-      buds: [ { x: 360, y: 985 }, { x: 318, y: 925 }, { x: 402, y: 925 } ] },
-    { name: "Loop the Loop", throws: 8, par: 4, flowers: [
-      { x: 360, y: 1300, w: 140 }, { x: 130, y: 1100, w: 130 }, { x: 590, y: 1100, w: 130 }, { x: 360, y: 700, w: 130 } ],
-      buds: [ { x: 360, y: 930 }, { x: 320, y: 880 }, { x: 400, y: 880 } ] }
-  ];
+  var LEVELS = window.BB_LEVELS;
+  var WORLDS = window.BB_WORLDS;
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function num01(v, d) { v = Number(v); return isFinite(v) ? clamp(v, 0, 1) : d; }
@@ -74,7 +49,7 @@
   var save = { unlocked: 1, stars: {}, sound: true, music: 0.7, sfx: 0.9, reduce: reducePref };
   function loadSave() {
     try {
-      var raw = localStorage.getItem(SAVE_KEY);
+      var raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(OLD_SAVE_KEY);
       if (!raw) return;
       var o = JSON.parse(raw);
       if (!o || typeof o !== "object") return;
@@ -97,7 +72,8 @@
   var state = "menu";          // menu | levels | settings | play | pause | result
   var settingsFrom = "menu";
   var levelIndex = 0;
-  var flowers = [], buds = [];
+  var flowers = [], buds = [], spikes = [], maws = [], winds = [], portals = [];
+  var curLevel = null, curWorld = 0, ringReady = null, wiltWarned = {};
   var levelTime = 0;
   var throwsLeft = 0, throwsUsed = 0;
   var score = 0, petals = 0, combo = 0, bestCombo = 0, perfects = 0, rings = 0;
@@ -220,7 +196,13 @@
     flowers = L.flowers.map(function (f, k) {
       return { bx: f.x, by: f.y, x: f.x, y: f.y, w: f.w, move: f.move || null, bloom: k === 0 ? 1 : 0, bloomed: k === 0, squash: 0, wob: 0, wobV: 0, start: k === 0, species: (k + i * 2) % PALETTE.length };
     });
+    flowers.forEach(function (f, k) { f.wilt = L.flowers[k].wilt || 0; f.wiltMax = f.wilt; f.wilted = false; f.visits = k === 0 ? 1 : 0; });
     buds = (L.buds || []).map(function (b, k) { return { x: b.x, y: b.y, ringed: false, pending: 0, open: 0, ph: k * 1.7 }; });
+    spikes = (L.spikes || []).map(function (o) { return { x: o.x, y: o.y, w: o.w, h: o.h }; });
+    maws = (L.maws || []).map(function (o) { return { bx: o.x, by: o.y, x: o.x, y: o.y, w: o.w, h: o.h, move: o.move || null }; });
+    winds = (L.wind || []).map(function (o) { return { x: o.x, y: o.y, w: o.w, h: o.h, fx: o.fx || 0, fy: o.fy || 0 }; });
+    portals = (L.portals || []).map(function (o, k) { return { x: o.x, y: o.y, pair: o.pair, r: 34, color: k < 2 ? 0 : 1, cool: 0, spin: 0 }; });
+    curLevel = L; curWorld = L.world || 0; ringReady = null; wiltWarned = {};
     levelIndex = i;
     throwsLeft = L.throws; throwsUsed = 0;
     score = 0; combo = 0; bestCombo = 0; perfects = 0; rings = 0;
@@ -245,6 +227,22 @@
         f.y = f.by + Math.sin(t) * f.move.ay;
       }
       if (f.bloomed && f.bloom < 1) f.bloom = Math.min(1, f.bloom + dt / 0.5);
+      if (f.wilt > 0 && !f.bloomed && !f.wilted && state === "play" && !won) {
+        if (!(player && player.on === f)) f.wiltLeft = (f.wiltLeft == null ? f.wilt : f.wiltLeft) - dt;
+        if (f.wiltLeft <= 0) { f.wilted = true; petalBurst(f.x, f.y, { a: "#b9a58a", b: "#7d6a55", c: "#d8cbb8" }); floater(f.x, f.y - 60, "wilted!", "#8a7460", 0.9); window.SFX.wilt && window.SFX.wilt(); }
+      }
+    }
+    for (i = 0; i < maws.length; i++) {
+      var m = maws[i];
+      if (m.move) { var mt = levelTime * m.move.sp + m.move.ph; m.x = m.bx + Math.sin(mt) * m.move.ax; m.y = m.by + Math.sin(mt) * m.move.ay; }
+    }
+    for (i = 0; i < portals.length; i++) { portals[i].spin += dt * 2.2; if (portals[i].cool > 0) portals[i].cool -= dt; }
+    // a wilted flower that is still needed makes the level impossible: end it kindly
+    if (state === "play" && !won && resultTimer <= 0 && player && player.state !== "dead") {
+      for (i = 0; i < flowers.length; i++) if (flowers[i].wilted && !flowers[i].bloomed && player.on !== flowers[i]) { fail("wilt"); break; }
+    }
+    for (i = 0; i < flowers.length; i++) {
+      f = flowers[i];
       if (f.squash > 0) f.squash = Math.max(0, f.squash - dt * 6);
       f.wobV += (-f.wob * 170 - f.wobV * 7) * dt;
       f.wob += f.wobV * dt;
@@ -264,6 +262,7 @@
   function worldVisible() { return !!player && (state === "play" || state === "pause" || state === "result" || (state === "settings" && settingsFrom === "pause")); }
   function setScreen(s) {
     state = s;
+    show("support", false);
     show("menu", s === "menu");
     show("levels", s === "levels");
     show("settings", s === "settings");
@@ -277,14 +276,26 @@
   }
   function renderLevels() {
     var g = $("levelGrid"); g.innerHTML = "";
-    LEVELS.forEach(function (L, i) {
-      var b = document.createElement("button");
-      var locked = i + 1 > save.unlocked;
-      b.className = "lvl" + (locked ? " locked" : "") + (L.buds ? " ringlvl" : "");
-      var st = save.stars[i] || 0;
-      b.innerHTML = "<b>" + (locked ? "&#128274;" : (i + 1)) + "</b><span class=\"st\">" + (locked ? "" : starStr(st)) + "</span><small>" + L.name + "</small>";
-      if (!locked) b.addEventListener("click", function () { window.SFX.init(); window.SFX.click(); startLevel(i); });
-      g.appendChild(b);
+    var total = 0; for (var k in save.stars) total += save.stars[k] || 0;
+    $("levelsTotal").textContent = "\u2605 " + total + " / " + (LEVELS.length * 3);
+    WORLDS.forEach(function (W, wi) {
+      var sec = document.createElement("div"); sec.className = "world-sec w" + wi;
+      var head = document.createElement("div"); head.className = "world-head";
+      head.innerHTML = "<b>World " + (wi + 1) + " \u00b7 " + W.name + "</b><small>" + W.sub + "</small>";
+      sec.appendChild(head);
+      var grid = document.createElement("div"); grid.className = "level-grid";
+      LEVELS.forEach(function (L, i) {
+        if ((L.world || 0) !== wi) return;
+        var b = document.createElement("button");
+        var locked = i + 1 > save.unlocked;
+        b.className = "lvl" + (locked ? " locked" : "") + (L.buds ? " ringlvl" : "");
+        var st = save.stars[i] || 0;
+        b.innerHTML = "<b>" + (locked ? "&#128274;" : (i + 1)) + "</b><span class=\"st\">" + (locked ? "" : starStr(st)) + "</span><small>" + L.name + "</small>";
+        if (!locked) b.addEventListener("click", function () { window.SFX.init(); window.SFX.click(); startLevel(i); });
+        grid.appendChild(b);
+      });
+      sec.appendChild(grid);
+      g.appendChild(sec);
     });
   }
   function starStr(n) { var s = ""; for (var i = 0; i < 3; i++) s += i < n ? "\u2605" : "\u2606"; return s; }
@@ -308,7 +319,9 @@
     var h = $("hint");
     if (state !== "play" || hintTimer <= 0 || !player || player.state !== "rest") { show("hint", false); return; }
     var txt = levelIndex === 0 ? "Drag back and release to launch!" : "Drag back & release to launch";
-    if (buds.length && rings === 0) txt = "Fly over the buds, then come back under them: close a glowing ring!";
+    if (curLevel && curLevel.hint && throwsUsed === 0) txt = curLevel.hint;
+    if (buds.length && rings === 0 && !(curLevel && curLevel.hint && throwsUsed === 0)) txt = "Fly over the buds, then come back under them: close a glowing ring!";
+    if (ringReady && ringReady.close && player.state === "fly") txt = "Ring ready! Cross or land on the glowing trail to close the loop";
     if (h.textContent !== txt) h.textContent = txt;
     show("hint", true);
   }
@@ -353,7 +366,7 @@
   }
 
   // ---------------------------------------------------------------- ring bloom (glowing trail loops)
-  function pathPush(x, y) { loopPath.push({ x: x, y: y, t: levelTime }); }
+  function pathPush(x, y, f) { loopPath.push({ x: x, y: y, t: levelTime, f: f || null }); }
   function prunePath() {
     var cut = 0;
     while (cut < loopPath.length - 1 && levelTime - loopPath[cut].t > PATH_LIFE) cut++;
@@ -384,33 +397,63 @@
     }
     return c;
   }
-  function checkRingFlight() {
-    var n = loopPath.length; if (n < 2) return;
-    var a = loopPath[n - 2], b = loopPath[n - 1];
-    var lim = Math.min(flightStart, n - 3);
-    for (var j = 0; j < lim; j++) {
-      var p = segInter(a, b, loopPath[j], loopPath[j + 1]);
-      if (p) {
-        var poly = [p].concat(loopPath.slice(j + 1, n - 1));
-        if (closeRing(poly, p)) return;
+  function budsInside(poly) {
+    var hit = [];
+    for (var i = 0; i < buds.length; i++) if (!buds[i].ringed && inPoly(buds[i].x, buds[i].y, poly)) hit.push(buds[i]);
+    return hit;
+  }
+  // returns {poly, pt, hit} for the best closable loop from the current position, or null
+  function findClosable(dist, flying) {
+    var n = loopPath.length; if (n < 6 || !buds.length) return null;
+    var c = loopPath[n - 1];
+    var lim = flying ? Math.min(flightStart, n - 3) : flightStart;
+    var best = null, i;
+    // 1) the current flight segment crosses an earlier trail segment
+    if (flying && n >= 2) {
+      var a = loopPath[n - 2], b = loopPath[n - 1];
+      for (var j = 0; j < lim; j++) {
+        var p = segInter(a, b, loopPath[j], loopPath[j + 1]);
+        if (p) { var poly = [p].concat(loopPath.slice(j + 1, n - 1)); if (poly.length >= 4 && polyArea(poly) >= RING_MIN_AREA) { var h = budsInside(poly); if (!best || h.length > best.hit.length) best = { poly: poly, pt: p, hit: h }; } }
       }
     }
-  }
-  function checkRingLanding() {
-    var n = loopPath.length; if (n < 3) return;
-    var c = loopPath[n - 1];
-    for (var i = 0; i < flightStart; i++) {
+    // 2) close to an earlier trail point (generous tolerance)
+    for (i = 0; i < lim; i++) {
       var q = loopPath[i];
-      if (Math.hypot(q.x - c.x, q.y - c.y) < RING_CLOSE_DIST) { closeRing(loopPath.slice(i), c); return; }
+      if (n - 1 - i < 14) continue;            // ignore the trail just behind the creature
+      var d = Math.hypot(q.x - c.x, q.y - c.y);
+      if (d < dist) {
+        var poly2 = loopPath.slice(i);
+        if (poly2.length >= 4 && polyArea(poly2) >= RING_MIN_AREA) { var h2 = budsInside(poly2); if (!best || h2.length > best.hit.length) best = { poly: poly2, pt: c, hit: h2, d: d }; }
+      }
     }
+    return best;
+  }
+  // 3) landing back on a flower visited earlier: the trail between the two visits is the loop
+  function findReturnLoop() {
+    var f = player.on; if (!f || !buds.length) return null;
+    var n = loopPath.length;
+    for (var i = flightStart - 1; i >= 0; i--) {
+      var q = loopPath[i];
+      if (q.f === f && flightStart - i >= 6) {
+        var poly = loopPath.slice(i);
+        if (poly.length >= 4 && polyArea(poly) >= RING_MIN_AREA) return { poly: poly, pt: loopPath[n - 1], hit: budsInside(poly) };
+      }
+    }
+    return null;
   }
   function closeRing(poly, pt) {
     if (poly.length < 4 || polyArea(poly) < RING_MIN_AREA) return false;
     var hit = [];
     for (var i = 0; i < buds.length; i++) if (!buds[i].ringed && inPoly(buds[i].x, buds[i].y, poly)) hit.push(buds[i]);
+    // an empty loop must not erase the trail: the player may still be building a bigger loop around the buds
+    if (!hit.length) {
+      if (buds.some(function (b) { return !b.ringed; })) { ringFx.push({ poly: poly.map(function (q) { return { x: q.x, y: q.y }; }), t: 0, life: 0.6, ok: false }); stats.emptyLoops++; }
+      return false;
+    }
     var copy = poly.map(function (q) { return { x: q.x, y: q.y }; });
-    loopPath = [{ x: pt.x, y: pt.y, t: levelTime }];
-    if (Math.hypot(player.x - pt.x, player.y - pt.y) > 1) pathPush(player.x, player.y);
+    loopPath = [{ x: pt.x, y: pt.y, t: levelTime, f: null }];
+    if (Math.hypot(player.x - pt.x, player.y - pt.y) > 1) pathPush(player.x, player.y, player.on);
+    else loopPath[0].f = player.on || null;
     flightStart = 0;
     if (!hit.length) {
       if (buds.length) { ringFx.push({ poly: copy, t: 0, life: 0.6, ok: false }); stats.emptyLoops++; }
@@ -436,10 +479,38 @@
     return true;
   }
 
+  function checkRingFlight() {
+    if (!buds.length || won) return;
+    var r = findClosable(RING_FLY_DIST, true);
+    if (r) closeRing(r.poly, r.pt);
+  }
+  function checkRingLanding() {
+    if (!buds.length) return;
+    var r = findClosable(RING_CLOSE_DIST, false) || findReturnLoop();
+    if (r) closeRing(r.poly, r.pt);
+  }
+  function updateRingReady() {
+    ringReady = null;
+    if (!buds.length || won || !player) return;
+    if (player.state !== "fly") return;
+    var n = loopPath.length; if (n < 6) return;
+    var c = loopPath[n - 1], bestD = RING_READY_DIST, bestI = -1;
+    for (var i = 0; i < Math.min(flightStart, n - 3); i++) {
+      if (n - 1 - i < 14) continue;
+      var d = Math.hypot(loopPath[i].x - c.x, loopPath[i].y - c.y);
+      if (d < bestD) { bestD = d; bestI = i; }
+    }
+    if (bestI < 0) return;
+    var poly = loopPath.slice(bestI);
+    if (poly.length < 4 || polyArea(poly) < RING_MIN_AREA) return;
+    ringReady = { x: loopPath[bestI].x, y: loopPath[bestI].y, d: bestD, close: bestD < RING_READY_DIST * 0.6, hit: budsInside(poly) };
+  }
+
   // ---------------------------------------------------------------- physics
   function flowerAt(x, y, prevBottom) {
     for (var i = 0; i < flowers.length; i++) {
       var f = flowers[i];
+      if (f.wilted) continue;
       if (f === player.ignoreFlower) {
         if (Math.abs(x - f.x) > f.w * 0.5 + R || y + R * 0.85 < f.y - 30) player.ignoreFlower = null;
         continue;
@@ -455,7 +526,9 @@
 
   function land(f) {
     var perfect = Math.abs(player.x - f.x) <= PERFECT_HALF;
-    pathPush(player.x, f.y - R * 0.85 + 4);
+    pathPush(player.x, f.y - R * 0.85 + 4, f);
+    f.visits = (f.visits || 0) + 1;
+    if (f.wilt > 0 && !f.bloomed) f.wiltLeft = f.wilt;   // landing refreshes a wilting flower
     player.y = f.y - R * 0.85 + 4;
     player.vx = 0; player.vy = 0;
     player.on = f;
@@ -530,9 +603,13 @@
     if (player.state === "fly") {
       var prevBottom = player.y + R * 0.85;
       player.vy += GRAVITY * dt;
+      applyWind(dt);
       player.x += player.vx * dt;
       player.y += player.vy * dt;
       if (player.vx !== 0) player.face = player.vx > 0 ? 1 : -1;
+      if (hitSpike()) fail("spike");
+      else collideWalls();
+      if (player.state === "fly") checkPortals();
       var lp = loopPath[loopPath.length - 1];
       if (!lp || Math.hypot(lp.x - player.x, lp.y - player.y) > 9) { pathPush(player.x, player.y); if (!won) checkRingFlight(); }
       if (player.vy > 0) {
@@ -597,6 +674,59 @@
     }
   }
 
+  function inZone(z, x, y, pad) { pad = pad || 0; return x > z.x - pad && x < z.x + z.w + pad && y > z.y - pad && y < z.y + z.h + pad; }
+  function applyWind(dt) {
+    for (var i = 0; i < winds.length; i++) {
+      var z = winds[i];
+      if (inZone(z, player.x, player.y)) { player.vx += z.fx * dt; player.vy += z.fy * dt; player.inWind = 0.2; }
+    }
+    if (player.inWind > 0) player.inWind -= dt;
+  }
+  function hitSpike() {
+    for (var i = 0; i < spikes.length; i++) {
+      var k = spikes[i], pad = 6;   // slightly forgiving hitbox
+      var nx = clamp(player.x, k.x + pad, k.x + k.w - pad), ny = clamp(player.y, k.y - k.h * 0.3, k.y + k.h * 0.7);   // matches the drawn spikes
+      if (Math.hypot(player.x - nx, player.y - ny) < R * 0.8) return true;
+    }
+    return false;
+  }
+  function collideWalls() {
+    for (var i = 0; i < maws.length; i++) {
+      var m = maws[i], r = R * 0.85;
+      var nx = clamp(player.x, m.x, m.x + m.w), ny = clamp(player.y, m.y, m.y + m.h);
+      var dx = player.x - nx, dy = player.y - ny, d = Math.hypot(dx, dy);
+      if (d >= r) continue;
+      if (d < 0.001) { dx = 0; dy = -1; d = 1; }
+      var px = dx / d, py = dy / d;
+      player.x = nx + px * r; player.y = ny + py * r;
+      var vn = player.vx * px + player.vy * py;
+      if (vn < 0) { player.vx -= 1.25 * vn * px; player.vy -= 1.25 * vn * py; }
+      player.sx = 1.3; player.sy = 0.75;
+      burst(player.x - px * r, player.y - py * r, fx(6), false);
+      window.SFX.wall && window.SFX.wall();
+      shakeAdd(3);
+    }
+  }
+  function checkPortals() {
+    for (var i = 0; i < portals.length; i++) {
+      var a = portals[i];
+      if (a.cool > 0) continue;
+      if (Math.hypot(player.x - a.x, player.y - a.y) < a.r + R * 0.3) {
+        var b = portals[a.pair]; if (!b) return;
+        ring(a.x, a.y, PORTAL_COLORS[a.color], 1.4);
+        var sp = Math.hypot(player.vx, player.vy) || 1;
+        player.x = b.x + player.vx / sp * (b.r + R + 6);
+        player.y = b.y + player.vy / sp * (b.r + R + 6);
+        a.cool = 0.6; b.cool = 0.6;
+        pathPush(player.x, player.y);
+        ring(b.x, b.y, PORTAL_COLORS[b.color], 1.6);
+        burst(player.x, player.y, fx(12), true);
+        window.SFX.portal && window.SFX.portal();
+        return;
+      }
+    }
+  }
+
   function fail(reason) {
     if (player.state === "dead" || won) return;
     player.state = "dead";
@@ -652,7 +782,8 @@
 
   function showFail() {
     window.SFX.slowmo(false);
-    $("resTitle").textContent = endReason === "throws" ? "OUT OF LAUNCHES" : "OOPS, YOU FELL!";
+    var titles = { throws: "OUT OF LAUNCHES", spike: "OUCH, SPIKES!", wilt: "A FLOWER WILTED!" };
+    $("resTitle").textContent = titles[endReason] || "OOPS, YOU FELL!";
     $("resStars").innerHTML = "";
     $("resInfo").textContent = "Flowers bloomed " + bloomedCount() + "/" + targetCount() + "\nTap RETRY or press Space to try again";
     show("btnNext", false);
@@ -779,7 +910,9 @@
           if (resultTimer <= 0) { if (won) finishLevel(); else showFail(); }
         }
       }
-      if (hintTimer > 0) { hintTimer -= dt; updateHint(); }
+      updateRingReady();
+      if (hintTimer > 0 || ringReady) updateHint();
+      if (hintTimer > 0) hintTimer -= dt;
       if (player) {
         var target = player.y - viewH() * 0.70;
         cam.y += (target - cam.y) * Math.min(1, dt * 4);
@@ -795,13 +928,31 @@
   }
 
   // ---------------------------------------------------------------- drawing: background
+  var WORLD_SKY = [
+    ["#86cdfb", "#ffdcc0", "#ffc6da"],   // Dawn Meadow
+    ["#5fd3d0", "#bff3ea", "#e8fbff"],   // Crystal Greenhouse
+    ["#0f1440", "#2a2a6e", "#4b3a86"]    // Night Garden
+  ];
+  function activeWorld() { return worldVisible() ? curWorld : 0; }
   function drawBackground() {
     var lift = clamp((camStart - cam.y) * view.scale, -300, 6000);
+    var Wd = activeWorld(), sky = WORLD_SKY[Wd];
     var g = ctx.createLinearGradient(0, 0, 0, view.h);
-    g.addColorStop(0, "#86cdfb"); g.addColorStop(0.5, "#ffdcc0"); g.addColorStop(1, "#ffc6da");
+    g.addColorStop(0, sky[0]); g.addColorStop(0.5, sky[1]); g.addColorStop(1, sky[2]);
     ctx.fillStyle = g; ctx.fillRect(0, 0, view.w, view.h);
-    var hi = clamp(lift / (view.h * 1.6), 0, 0.55);
-    if (hi > 0) { var g2 = ctx.createLinearGradient(0, 0, 0, view.h); g2.addColorStop(0, "rgba(70,150,235," + hi + ")"); g2.addColorStop(1, "rgba(150,200,255," + hi * 0.5 + ")"); ctx.fillStyle = g2; ctx.fillRect(0, 0, view.w, view.h); }
+    if (Wd === 2) {
+      // stars
+      ctx.save();
+      for (var si = 0; si < 70; si++) {
+        var stx = rnd(si + 300) * view.w, sty = rnd(si + 900) * view.h * 0.8;
+        var tw = 0.45 + 0.45 * Math.sin(performance.now() / 700 + si);
+        ctx.fillStyle = "rgba(255,255,230," + tw.toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(stx, sty, (si % 5 === 0 ? 1.8 : 1.1), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+    var hi = clamp(lift / (view.h * 1.6), 0, 0.55) * (Wd === 2 ? 0.25 : 1);
+    if (hi > 0 && Wd !== 1) { var g2 = ctx.createLinearGradient(0, 0, 0, view.h); g2.addColorStop(0, "rgba(70,150,235," + hi + ")"); g2.addColorStop(1, "rgba(150,200,255," + hi * 0.5 + ")"); ctx.fillStyle = g2; ctx.fillRect(0, 0, view.w, view.h); }
     var t = performance.now() / 1000;
     var u = Math.min(view.w, view.h);
     // sun with slow rays
@@ -817,7 +968,8 @@
       ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     }
     ctx.restore();
-    ctx.fillStyle = "#fff5cf"; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = Wd === 2 ? "#f4f1d0" : Wd === 1 ? "#fffbe8" : "#fff5cf"; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+    if (Wd === 2) { ctx.fillStyle = sky[0]; ctx.globalAlpha = 0.0; ctx.globalAlpha = 1; ctx.fillStyle = "#1b1f55"; ctx.beginPath(); ctx.arc(sx + sr * 0.45, sy - sr * 0.25, sr * 0.85, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.beginPath(); ctx.arc(sx - sr * 0.3, sy - sr * 0.3, sr * 0.35, 0, Math.PI * 2); ctx.fill();
     // far clouds
     for (i = 0; i < 5; i++) {
@@ -826,12 +978,22 @@
       cloud(cx, cy, u / 900 * (0.6 + (i % 2) * 0.2), 0.55);
     }
     var Lm = layers.mountains, Lh = layers.hills, Ln = layers.near;
+    if (Wd === 1) ctx.globalAlpha = 0.85;
     var my = view.h * 0.40 + lift * 0.06; if (Lm && my < view.h) ctx.drawImage(Lm.c, 0, my, view.w, Lm.h);
     var hy = view.h * 0.60 + lift * 0.14; if (Lh && hy < view.h) ctx.drawImage(Lh.c, 0, hy, view.w, Lh.h);
     var ny = view.h * 0.76 + lift * 0.3; if (Ln && ny < view.h) ctx.drawImage(Ln.c, 0, ny, view.w, Ln.h);
     var fillTop = Math.min(view.h, Math.min(my + (Lm ? Lm.h : 0), hy + (Lh ? Lh.h : 0), ny + (Ln ? Ln.h : 0)));
     if (ny + (Ln ? Ln.h : 0) < view.h) { ctx.fillStyle = "#5fb84a"; ctx.fillRect(0, ny + Ln.h - 1, view.w, view.h); }
     else if (hy + (Lh ? Lh.h : 0) < view.h && ny >= view.h) { ctx.fillStyle = "#8fcf78"; ctx.fillRect(0, hy + Lh.h - 1, view.w, view.h); }
+    if (Wd !== 0) {
+      // world tint over the parallax layers
+      var top = Math.min(my, hy, ny), tint = Wd === 1 ? "rgba(120,230,220,0.38)" : "rgba(20,18,70,0.62)";
+      ctx.save(); ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = tint; ctx.fillRect(0, Math.max(0, top), view.w, view.h);
+      ctx.restore();
+      if (Wd === 1) drawCrystals(lift);
+    }
+    ctx.globalAlpha = 1;
     // near clouds (faster parallax)
     for (i = 0; i < 4; i++) {
       var cx2 = ((i * 347 + 120 + t * (10 + i * 3)) % (view.w + 320)) - 160;
@@ -840,7 +1002,22 @@
     }
     // floating pollen motes
     ctx.save(); ctx.globalCompositeOperation = "lighter";
-    for (i = 0; i < motes.length; i++) { var m = motes[i]; ctx.fillStyle = "rgba(255,240,170," + (0.35 + 0.25 * Math.sin(t * 2 + m.ph)) + ")"; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); }
+    for (i = 0; i < motes.length; i++) { var m = motes[i]; ctx.fillStyle = (Wd === 2 ? "rgba(190,255,170," : "rgba(255,240,170,") + (0.35 + 0.25 * Math.sin(t * 2 + m.ph)) + ")"; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+  function drawCrystals(lift) {
+    var u = Math.min(view.w, view.h) / 700;
+    ctx.save();
+    for (var i = 0; i < 7; i++) {
+      var x = (i * 0.147 + 0.05) * view.w, base = view.h * 0.86 + lift * 0.2 + (i % 3) * 30 * u;
+      if (base < -100) continue;
+      var hgt = (70 + rnd(i + 40) * 90) * u, wdt = (16 + rnd(i + 70) * 14) * u;
+      var g = ctx.createLinearGradient(x, base - hgt, x, base);
+      g.addColorStop(0, "rgba(235,255,255,0.9)"); g.addColorStop(0.5, "rgba(140,220,240,0.75)"); g.addColorStop(1, "rgba(90,170,220,0.6)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x, base - hgt); ctx.lineTo(x + wdt, base - hgt * 0.55); ctx.lineTo(x + wdt * 0.7, base); ctx.lineTo(x - wdt * 0.7, base); ctx.lineTo(x - wdt, base - hgt * 0.5); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, base - hgt); ctx.lineTo(x - wdt * 0.15, base); ctx.stroke();
+    }
     ctx.restore();
   }
   function cloud(x, y, s, a) {
@@ -881,20 +1058,23 @@
   }
   function drawFlower(f) {
     var s = view.scale, x = wx(f.x), y = wy(f.y), w = f.w * s;
-    if (y < -160 * s || y > view.h + 40 * s) return;
-    var pal = PALETTE[f.species || 0];
+    if (y < -70 * s || y > view.h + 40 * s) return;
+    var stemVisible = y > -4 * s;
+    var pal = f.wilted ? { a: "#c9b79c", b: "#8a7458", c: "#e6dccb" } : PALETTE[f.species || 0];
     var t = levelTime;
     var sway = Math.sin(t * 1.3 + f.bx * 0.01) * 3 * s;
     var wob = f.wob || 0, sq = f.squash || 0;
     ctx.save();
     ctx.translate(x, y);
-    // stem
+    // stem (hidden when the flower head is above the screen, so no stem peeks in from the top)
+    if (stemVisible) {
     ctx.strokeStyle = "#3f9a45"; ctx.lineWidth = 9 * s; ctx.lineCap = "round";
     ctx.beginPath(); ctx.moveTo(0, 8 * s); ctx.bezierCurveTo(12 * s + sway, 45 * s, -10 * s + sway, 85 * s, sway * 1.5, 130 * s); ctx.stroke();
     ctx.strokeStyle = "rgba(170,235,140,0.55)"; ctx.lineWidth = 2.5 * s;
     ctx.beginPath(); ctx.moveTo(-2 * s, 10 * s); ctx.bezierCurveTo(9 * s + sway, 45 * s, -12 * s + sway, 85 * s, sway * 1.5 - 2 * s, 128 * s); ctx.stroke();
     leaf(6 * s + sway * 0.6, 48 * s, 34 * s, -0.45 + wob * 0.04, "#6cc24a", "rgba(230,255,200,0.6)");
     leaf(-4 * s + sway * 0.9, 84 * s, 30 * s, Math.PI + 0.4 - wob * 0.04, "#56b042", "rgba(230,255,200,0.5)");
+    }
     // head
     ctx.save();
     ctx.translate(0, sq * 10 * s);
@@ -1278,6 +1458,161 @@
     ctx.restore();
   }
 
+  var PORTAL_COLORS = ["#3fd0ff", "#ff8a3d"];
+  function drawWinds() {
+    var s = view.scale, t = levelTime;
+    for (var i = 0; i < winds.length; i++) {
+      var z = winds[i], x = wx(z.x), y = wy(z.y), w = z.w * s, h = z.h * s;
+      if (y > view.h || y + h < 0) continue;
+      var dir = z.fx >= 0 ? 1 : -1, speed = Math.abs(z.fx) || 300;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      var zg = ctx.createLinearGradient(x, 0, x + w, 0);
+      zg.addColorStop(0, "rgba(255,255,255,0)"); zg.addColorStop(0.15, "rgba(225,245,255,0.20)"); zg.addColorStop(0.85, "rgba(225,245,255,0.20)"); zg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = zg; ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 2 * s; ctx.setLineDash([10 * s, 8 * s]);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.moveTo(x, y + h); ctx.lineTo(x + w, y + h); ctx.stroke(); ctx.setLineDash([]);
+      var rows = Math.max(3, Math.round(z.h / 46)), cols = 4;
+      ctx.lineCap = "round";
+      for (var r = 0; r < rows; r++) {
+        for (var c = 0; c < cols; c++) {
+          var ph = ((t * speed * 0.9 + c * (z.w / cols) + r * 73 + i * 41) % (z.w + 120)) - 60;
+          var sx = dir > 0 ? x + ph * s : x + w - ph * s;
+          var sy = y + (r + 0.5) * h / rows + Math.sin(t * 2 + r) * 3 * s;
+          var len = (46 + (r % 3) * 16) * s;
+          ctx.strokeStyle = "rgba(255,255,255," + (0.55 + 0.2 * Math.sin(t * 3 + r + c)) + ")";
+          ctx.lineWidth = 3 * s;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(sx + dir * len * 0.5, sy - 5 * s, sx + dir * len, sy); ctx.stroke();
+          // arrow head
+          var ax = sx + dir * len;
+          ctx.beginPath(); ctx.moveTo(ax - dir * 9 * s, sy - 6 * s); ctx.lineTo(ax, sy); ctx.lineTo(ax - dir * 9 * s, sy + 6 * s); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  }
+  function drawPortals() {
+    var s = view.scale;
+    for (var i = 0; i < portals.length; i++) {
+      var p = portals[i], x = wx(p.x), y = wy(p.y), r = p.r * s, col = PORTAL_COLORS[p.color];
+      if (y < -80 || y > view.h + 80) continue;
+      ctx.save();
+      var g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.25);
+      g.addColorStop(0, "rgba(255,255,255,0.95)"); g.addColorStop(0.45, col); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.globalAlpha = p.cool > 0 ? 0.55 : 1;
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 1.25, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(x, y); ctx.rotate(p.spin * (i % 2 ? -1 : 1));
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4 * s;
+      for (var k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(0, 0, r * (0.45 + k * 0.18), k * 2.1, k * 2.1 + 1.5); ctx.stroke(); }
+      ctx.strokeStyle = col; ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      // link line to partner, faint
+      var q = portals[p.pair];
+      if (q && i < p.pair) {
+        ctx.save(); ctx.setLineDash([4 * s, 10 * s]); ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 3 * s;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(wx(q.x), wy(q.y)); ctx.stroke(); ctx.restore();
+      }
+    }
+  }
+  function drawSpikes() {
+    var s = view.scale;
+    for (var i = 0; i < spikes.length; i++) {
+      var k = spikes[i], x = wx(k.x), y = wy(k.y), w = k.w * s, h = k.h * s;
+      if (y < -60 || y > view.h + 60) continue;
+      var n = Math.max(3, Math.round(k.w / 22)), tw = w / n;
+      ctx.save();
+      ctx.fillStyle = "#4b3a2a"; roundRect(x - 4 * s, y + h * 0.55, w + 8 * s, h * 0.6, 6 * s); ctx.fill();
+      for (var j = 0; j < n; j++) {
+        var bx = x + j * tw;
+        var g = ctx.createLinearGradient(0, y - h * 0.6, 0, y + h);
+        g.addColorStop(0, "#f4f0ff"); g.addColorStop(0.35, "#b9a7d6"); g.addColorStop(1, "#5d4a78");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(bx, y + h * 0.8); ctx.lineTo(bx + tw * 0.5, y - h * 0.55); ctx.lineTo(bx + tw, y + h * 0.8); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(60,30,80,0.55)"; ctx.lineWidth = 1.5 * s; ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  function drawWalls() {
+    var s = view.scale;
+    for (var i = 0; i < maws.length; i++) {
+      var m = maws[i], x = wx(m.x), y = wy(m.y), w = m.w * s, h = m.h * s;
+      if (y < -80 || y > view.h + 80) continue;
+      ctx.save();
+      // motion range hint
+      if (m.move) {
+        ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.setLineDash([6 * s, 8 * s]); ctx.lineWidth = 2 * s;
+        ctx.beginPath(); ctx.moveTo(wx(m.bx - m.move.ax) + w / 2, wy(m.by - m.move.ay) + h / 2); ctx.lineTo(wx(m.bx + m.move.ax) + w / 2, wy(m.by + m.move.ay) + h / 2); ctx.stroke(); ctx.setLineDash([]);
+      }
+      var g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, "#6b4a2e"); g.addColorStop(1, "#3e2a1a");
+      ctx.fillStyle = g; roundRect(x, y, w, h, 12 * s); ctx.fill();
+      ctx.strokeStyle = "#2a1b10"; ctx.lineWidth = 3 * s; ctx.stroke();
+      ctx.fillStyle = "#d9c7a3";
+      var horiz = w > h;
+      var n = Math.max(2, Math.round((horiz ? w : h) / 26));
+      for (var j = 0; j < n; j++) {
+        if (horiz) {
+          var tx = x + (j + 0.5) * w / n;
+          ctx.beginPath(); ctx.moveTo(tx - 7 * s, y + 2 * s); ctx.lineTo(tx, y - 12 * s); ctx.lineTo(tx + 7 * s, y + 2 * s); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(tx - 7 * s, y + h - 2 * s); ctx.lineTo(tx, y + h + 12 * s); ctx.lineTo(tx + 7 * s, y + h - 2 * s); ctx.fill();
+        } else {
+          var ty = y + (j + 0.5) * h / n;
+          ctx.beginPath(); ctx.moveTo(x + 2 * s, ty - 7 * s); ctx.lineTo(x - 12 * s, ty); ctx.lineTo(x + 2 * s, ty + 7 * s); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(x + w - 2 * s, ty - 7 * s); ctx.lineTo(x + w + 12 * s, ty); ctx.lineTo(x + w - 2 * s, ty + 7 * s); ctx.fill();
+        }
+      }
+      ctx.strokeStyle = "rgba(160,220,120,0.5)"; ctx.lineWidth = 2 * s;
+      ctx.beginPath(); ctx.moveTo(x + w * 0.3, y + 6 * s); ctx.lineTo(x + w * 0.7, y + h - 6 * s); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  function drawWiltTimers() {
+    var s = view.scale;
+    for (var i = 0; i < flowers.length; i++) {
+      var f = flowers[i];
+      if (!f.wilt || f.bloomed) continue;
+      var x = wx(f.x), y = wy(f.y) - 78 * s;
+      if (y < -40 || y > view.h + 40) continue;
+      var left = f.wilted ? 0 : (f.wiltLeft == null ? f.wilt : f.wiltLeft);
+      var frac = clamp(left / f.wilt, 0, 1);
+      ctx.save();
+      ctx.lineWidth = 6 * s; ctx.strokeStyle = "rgba(40,20,50,0.35)";
+      ctx.beginPath(); ctx.arc(x, y, 17 * s, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = f.wilted ? "#8a7460" : frac < 0.3 ? "#ff4d5e" : frac < 0.6 ? "#ffb703" : "#7ed957";
+      ctx.beginPath(); ctx.arc(x, y, 17 * s, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.beginPath(); ctx.arc(x, y, 12 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#4a2d5c"; ctx.font = "bold " + Math.round(13 * s) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(f.wilted ? "\u2715" : String(Math.ceil(left)), x, y + 1 * s);
+      ctx.restore();
+    }
+  }
+  function drawRingReady() {
+    if (!ringReady || !player) return;
+    var s = view.scale, t = levelTime;
+    var pulse = 1 + 0.18 * Math.sin(t * (ringReady.close ? 14 : 7));
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = ringReady.close ? "rgba(255,240,150,0.95)" : "rgba(255,230,170,0.6)";
+    ctx.lineWidth = (ringReady.close ? 5 : 3) * s;
+    ctx.beginPath(); ctx.arc(wx(ringReady.x), wy(ringReady.y), 34 * s * pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([6 * s, 8 * s]); ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.moveTo(wx(player.x), wy(player.y)); ctx.lineTo(wx(ringReady.x), wy(ringReady.y)); ctx.stroke();
+    ctx.restore();
+    // highlight buds that the loop would bloom
+    for (var i = 0; i < ringReady.hit.length; i++) {
+      var b = ringReady.hit[i];
+      ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = 3 * s;
+      ctx.beginPath(); ctx.arc(wx(b.x), wy(b.y), (30 + 4 * Math.sin(t * 8)) * s, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+    if (ringReady.close) {
+      ctx.save(); ctx.font = "bold " + Math.round(18 * s) + "px sans-serif"; ctx.textAlign = "center";
+      ctx.lineWidth = 4 * s; ctx.strokeStyle = "rgba(90,40,80,0.7)"; ctx.fillStyle = "#fff3b0";
+      var tx = wx(ringReady.x), ty = wy(ringReady.y) - 46 * s;
+      ctx.strokeText("CLOSE THE RING!", tx, ty); ctx.fillText("CLOSE THE RING!", tx, ty);
+      ctx.restore();
+    }
+  }
+
   function draw() {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.save();
@@ -1285,9 +1620,15 @@
     drawBackground();
     if (worldVisible()) {
       if (view.ox > 0) { var ew = Math.min(view.ox, 120); var lg = ctx.createLinearGradient(view.ox - ew, 0, view.ox, 0); lg.addColorStop(0, "rgba(70,40,110,0)"); lg.addColorStop(1, "rgba(70,40,110,0.10)"); ctx.fillStyle = lg; ctx.fillRect(view.ox - ew, 0, ew, view.h); var rx = view.ox + WORLD_W * view.scale; var rg = ctx.createLinearGradient(rx, 0, rx + ew, 0); rg.addColorStop(0, "rgba(70,40,110,0.10)"); rg.addColorStop(1, "rgba(70,40,110,0)"); ctx.fillStyle = rg; ctx.fillRect(rx, 0, ew, view.h); }
+      drawWinds();
+      drawPortals();
       drawLoopPath();
       drawRingFx();
+      drawRingReady();
       for (var i = 0; i < flowers.length; i++) drawFlower(flowers[i]);
+      drawWiltTimers();
+      drawSpikes();
+      drawWalls();
       for (i = 0; i < buds.length; i++) drawBud(buds[i]);
       drawAim();
       drawCreature(player, !!aim);
@@ -1427,7 +1768,26 @@
     var i = Math.min(save.unlocked, LEVELS.length) - 1;
     startLevel(Math.max(0, i));
   });
+  function refreshPlayLabel() {
+    var b = $("btnPlay");
+    b.textContent = save.unlocked > 1 && save.unlocked <= LEVELS.length && Object.keys(save.stars).length ? "CONTINUE \u00b7 LEVEL " + save.unlocked : (save.unlocked > LEVELS.length ? "PLAY AGAIN" : "PLAY");
+  }
+  refreshPlayLabel();
   bind("btnLevels", function () { setScreen("levels"); });
+  bind("btnSupport", function () { show("support", true); });
+  bind("btnSupportBack", function () { show("support", false); });
+  Array.prototype.forEach.call(document.querySelectorAll(".copy-btn"), function (b) {
+    b.addEventListener("click", function (e) {
+      e.stopPropagation(); window.SFX.init(); window.SFX.click();
+      var txt = $(b.getAttribute("data-copy")).textContent.trim();
+      var done = function () { b.textContent = "COPIED!"; setTimeout(function () { b.textContent = "COPY"; }, 1400); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt); done(); });
+      else { fallbackCopy(txt); done(); }
+    });
+  });
+  function fallbackCopy(txt) {
+    try { var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); } catch (e) {}
+  }
   bind("btnSettings", function () { openSettings("menu"); });
   bind("btnPauseSettings", function () { openSettings("pause"); });
   bind("btnSettingsBack", function () { setScreen(settingsFrom === "pause" ? "pause" : "menu"); });
@@ -1463,7 +1823,10 @@
         player: player && { x: player.x, y: player.y, state: player.state, mood: player.mood, lookX: player.lookX, lookY: player.lookY }, won: won, levelTime: levelTime,
         flowers: flowers.map(function (f) { return { x: f.x, y: f.y, w: f.w, bloomed: f.bloomed, bx: f.bx, by: f.by, move: f.move }; }),
         buds: buds.map(function (b) { return { x: b.x, y: b.y, ringed: b.ringed, open: b.open }; }),
-        particles: particles.length, pathLen: loopPath.length, hitStop: hitStop, flash: flash };
+        particles: particles.length, pathLen: loopPath.length, hitStop: hitStop, flash: flash, world: curWorld, endReason: endReason,
+        wilted: flowers.map(function (f) { return f.wilted; }), wiltLeft: flowers.map(function (f) { return f.wilt ? (f.wiltLeft == null ? f.wilt : f.wiltLeft) : null; }),
+        maws: maws.map(function (m) { return { x: m.x, y: m.y, w: m.w, h: m.h }; }), spikes: spikes, winds: winds, portals: portals.map(function (q) { return { x: q.x, y: q.y, pair: q.pair }; }),
+        ringReady: ringReady ? { d: ringReady.d, close: ringReady.close } : null, unlocked: save.unlocked, stars: save.stars, levelDef: curLevel };
     },
     stats: function () { return JSON.parse(JSON.stringify(stats)); },
     settings: function () { return { music: save.music, sfx: save.sfx, sound: save.sound, reduce: save.reduce }; },
@@ -1473,6 +1836,7 @@
     cam: function () { return cam.y; },
     ox: function () { return view.ox; },
     worldToScreen: function (x, y) { return { x: wx(x), y: wy(y) }; },
+    path: function () { return loopPath.map(function (q) { return { x: q.x, y: q.y, fi: q.f ? flowers.indexOf(q.f) : -1 }; }); },
     launchVel: function (vx, vy) { if (!canAim()) return false; player.state = "rest"; player.vx = vx; player.vy = vy; player.state = "fly"; player.ignoreFlower = player.on; player.on = null; throwsLeft--; throwsUsed++; startFlightPath(); updateHud(); return true; }
   };
 
