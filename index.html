@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Boingbloom: a free slingshot flower-hopping game by SAVAELYON. Launch the little spring creature, bloom flowers, close glowing rings and dodge spikes, brambles and wind across 30 levels.">
 <meta name="theme-color" content="#ffd9b8">
-<title>Boingbloom – Preview</title>
+<meta name="robots" content="noindex, nofollow">
+<title>Boingbloom – Free Browser Game by SAVAELYON</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='22' fill='%237ed957'/%3E%3Ccircle cx='24' cy='30' r='4' fill='%23222'/%3E%3Ccircle cx='40' cy='30' r='4' fill='%23222'/%3E%3Cpath d='M24 42q8 7 16 0' stroke='%23222' stroke-width='3' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -47,7 +48,11 @@
           <div class="ctl"><span class="ico">&#127800;</span><div><b>Perfect Bloom</b><br>Land in the glowing center for a big happy hop and grow your combo.</div></div>
           <div class="ctl"><span class="ico">&#10024;</span><div><b>Ring Bloom</b><br>Loop your glowing trail around floating buds to make them all bloom.</div></div>
         </div>
-        <p class="preview-note">Preview build for testing &middot; SAVAELYON</p>
+        <div class="menu-links">
+          <button class="link-btn" id="btnSupport">&#9825; Support the project</button>
+          <a class="link-btn" href="https://savaeyon-coder.github.io" target="_blank" rel="noopener">More games by SAVAELYON</a>
+        </div>
+        <p class="preview-note">Free to play &middot; &copy; SAVAELYON</p>
       </div>
     </div>
   </div>
@@ -72,7 +77,8 @@
   <div id="levels" class="screen hidden">
     <div class="card">
       <h2>LEVELS</h2>
-      <div id="levelGrid" class="level-grid"></div>
+      <p class="levels-total" id="levelsTotal"></p>
+      <div id="levelGrid" class="level-list"></div>
       <button class="btn" id="btnLevelsBack">BACK</button>
     </div>
   </div>
@@ -99,9 +105,19 @@
     </div>
   </div>
 
-  <div id="previewBadge">PREVIEW</div>
+  <div id="support" class="screen hidden" role="dialog" aria-modal="true" aria-labelledby="supportTitle">
+    <div class="card support-card">
+      <h2 id="supportTitle">SUPPORT THE PROJECT</h2>
+      <p class="tag">Boingbloom is free. If you enjoy it, you can support SAVAELYON with USDC.</p>
+      <div class="addr"><span class="addr-lbl">USDC &middot; EVM (Ethereum, Base, Polygon&hellip;)</span><code id="addrEvm">0xd503F3057419eF3117bfE0C1C1c4182d04484857</code><button class="copy-btn" data-copy="addrEvm">COPY</button></div>
+      <div class="addr"><span class="addr-lbl">USDC &middot; Solana</span><code id="addrSol">3gpNRr4pZqwpsXW6Ta1sFhJxSfdC824foT99fKM6ZEGp</code><button class="copy-btn" data-copy="addrSol">COPY</button></div>
+      <p class="preview-note">Send only USDC on the matching network.</p>
+      <button class="btn primary" id="btnSupportBack">CLOSE</button>
+    </div>
+  </div>
 </div>
 <script src="js/audio.js"></script>
+<script src="js/levels.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
